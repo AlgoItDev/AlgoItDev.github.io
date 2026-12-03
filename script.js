@@ -67,37 +67,54 @@ const menuButton = document.querySelector('.mobile-menu-btn');
 const navContainer = document.getElementById('navLinks');
 
 if (menuButton && navContainer) {
+    const closeMenu = () => {
+        navContainer.classList.remove('open');
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.setAttribute('aria-label', currentLang === 'en' ? 'Open menu' : 'Menüyü aç');
+    };
+
     menuButton.addEventListener('click', () => {
         const isOpen = navContainer.classList.toggle('open');
         menuButton.setAttribute('aria-expanded', String(isOpen));
+        menuButton.setAttribute('aria-label', currentLang === 'en'
+            ? (isOpen ? 'Close menu' : 'Open menu')
+            : (isOpen ? 'Menüyü kapat' : 'Menüyü aç'));
     });
 
     navContainer.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', () => {
-            navContainer.classList.remove('open');
-            menuButton.setAttribute('aria-expanded', 'false');
-        });
+        link.addEventListener('click', closeMenu);
+    });
+
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && navContainer.classList.contains('open')) {
+            closeMenu();
+            menuButton.focus();
+        }
     });
 }
 
 // Reveal animation observer
 const revealTargets = document.querySelectorAll('.reveal');
-const revealObserver = new IntersectionObserver(
-    entries => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('visible');
-                revealObserver.unobserve(entry.target);
-            }
-        });
-    },
-    { threshold: 0.12 }
-);
+if ('IntersectionObserver' in window && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.documentElement.classList.add('js-ready');
+    const revealObserver = new IntersectionObserver(
+        entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.12 }
+    );
 
-revealTargets.forEach(target => revealObserver.observe(target));
+    revealTargets.forEach(target => revealObserver.observe(target));
+}
 
 // ─── Language Toggle ──────────────────────────────────────────────────────────
 let currentLang = localStorage.getItem('lang') || 'tr';
+const langToggleBtn = document.getElementById('langToggle');
 
 function applyLanguage(lang) {
     currentLang = lang;
@@ -109,7 +126,15 @@ function applyLanguage(lang) {
     // Update page <title>
     document.title = lang === 'en'
         ? 'ALGO IT | Profile & Portfolio'
-        : 'MembaCo | Profil & Portföy';
+        : 'ALGO IT | Profil & Portföy';
+
+    langToggleBtn?.setAttribute('aria-label', lang === 'en' ? 'Türkçeye geç' : 'Switch to English');
+    if (menuButton) {
+        const isOpen = navContainer.classList.contains('open');
+        menuButton.setAttribute('aria-label', lang === 'en'
+            ? (isOpen ? 'Close menu' : 'Open menu')
+            : (isOpen ? 'Menüyü kapat' : 'Menüyü aç'));
+    }
 
     // Translate all elements with data-tr / data-en
     document.querySelectorAll('[data-tr][data-en]').forEach(el => {
@@ -125,7 +150,6 @@ function applyLanguage(lang) {
 // Init on load
 applyLanguage(currentLang);
 
-const langToggleBtn = document.getElementById('langToggle');
 if (langToggleBtn) {
     langToggleBtn.addEventListener('click', () => {
         applyLanguage(currentLang === 'tr' ? 'en' : 'tr');
